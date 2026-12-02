@@ -106,13 +106,13 @@ public class TestCategoryService<TLoadOptions, TTreeItem, TCategory>(
     ILogger logger,
     string name,
     ILoaderService<LoadData<TLoadOptions>> loader,
-    string categorySourceUrl,
     string sourceName,
     string url,
     IEnumerable<ITreeItemLoader<TTreeItem>> categoryLoadStages,
     ICategoryItemHandler<TCategory> itemHandler,
-    TLoadOptions? categoryLoadData = null)
-    : CategoryService<TLoadOptions, TTreeItem, TCategory>(logger, name, loader, categorySourceUrl, sourceName, url, categoryLoadStages, itemHandler, categoryLoadData)
+    IEnumerable<CategoryStageOption<TLoadOptions>> categoryStageLoadOptions,
+    IEnumerable<ITreeItemLoadOptions> stageTreeItemLoadOptions)
+    : CategoryService<TLoadOptions, TTreeItem, TCategory>(logger, name, loader, sourceName, url, categoryLoadStages, itemHandler, categoryStageLoadOptions, stageTreeItemLoadOptions)
     where TTreeItem : TreeItem.TreeItem, new()
     where TCategory : ICategory, new()
     where TLoadOptions : class
@@ -124,9 +124,11 @@ public class TestCategoryServiceFactory<TLoadOptions, TTreeItem, TCategory>(
     ILogger<TestCategoryService<TLoadOptions, TTreeItem, TCategory>> logger,
     IEnumerable<ILoaderServiceFactory<LoadData<TLoadOptions>>> loaderServiceFactories,
     IEnumerable<ITreeItemLoaderFactory<TTreeItem>> treeItemLoaderFactories,
+    IEnumerable<IJsonFactory<ITreeItemLoader<TTreeItem>>> treeItemLoaderJsonFactories,
+    IEnumerable<IJsonFactory<ITreeItemLoadOptions>> treeItemLoadOptionsFactories,
     IEnumerable<IFactory<ICategoryItemHandler<TCategory>>> categoryItemHandlerFactories,
     IImportServiceLogFactory? logFactory = null)
-    : CategoryServiceFactory<TLoadOptions, TestCategoryService<TLoadOptions, TTreeItem, TCategory>, TTreeItem, TCategory>(logger, loaderServiceFactories, treeItemLoaderFactories, categoryItemHandlerFactories, logFactory)
+    : CategoryServiceFactory<TLoadOptions, TestCategoryService<TLoadOptions, TTreeItem, TCategory>, TTreeItem, TCategory>(logger, loaderServiceFactories, treeItemLoaderFactories, treeItemLoaderJsonFactories, treeItemLoadOptionsFactories, categoryItemHandlerFactories, logFactory)
     where TTreeItem : TreeItem.TreeItem, new()
     where TCategory : ICategory, new()
     where TLoadOptions : class
@@ -137,24 +139,72 @@ public class TestCategoryServiceFactory<TLoadOptions, TTreeItem, TCategory>(
         ILogger<TestCategoryService<TLoadOptions, TTreeItem, TCategory>> logger,
         string name,
         ILoaderService<LoadData<TLoadOptions>> loader,
-        string categorySourceUrl,
         string sourceName,
         string url,
         IEnumerable<ITreeItemLoader<TTreeItem>> categoryLoadStages,
+        IEnumerable<CategoryStageOption<TLoadOptions>> categoryStageLoadOptions,
+        IEnumerable<ITreeItemLoadOptions> stageTreeItemLoadOptions,
         ICategoryItemHandler<TCategory> categoryItemHandler,
         IImportSettingsProvider importSettingsProvider,
-        IImportSettings importSettings,
-        TLoadOptions? categoryLoadData = null)
+        IImportSettings importSettings)
     {
         return new TestCategoryService<TLoadOptions, TTreeItem, TCategory>(
             logger,
             name,
             loader,
-            categorySourceUrl,
             sourceName,
             url,
             categoryLoadStages,
             categoryItemHandler,
-            categoryLoadData);
+            categoryStageLoadOptions,
+            stageTreeItemLoadOptions);
+    }
+}
+
+public class TestCategoryServiceFactoryWithCapture<TLoadOptions, TTreeItem, TCategory>(
+    ILogger<TestCategoryService<TLoadOptions, TTreeItem, TCategory>> logger,
+    IEnumerable<ILoaderServiceFactory<LoadData<TLoadOptions>>> loaderServiceFactories,
+    IEnumerable<ITreeItemLoaderFactory<TTreeItem>> treeItemLoaderFactories,
+    IEnumerable<IJsonFactory<ITreeItemLoader<TTreeItem>>> treeItemLoaderJsonFactories,
+    IEnumerable<IJsonFactory<ITreeItemLoadOptions>> treeItemLoadOptionsFactories,
+    IEnumerable<IFactory<ICategoryItemHandler<TCategory>>> categoryItemHandlerFactories,
+    IImportServiceLogFactory? logFactory = null)
+    : CategoryServiceFactory<TLoadOptions, TestCategoryService<TLoadOptions, TTreeItem, TCategory>, TTreeItem, TCategory>(logger, loaderServiceFactories, treeItemLoaderFactories, treeItemLoaderJsonFactories, treeItemLoadOptionsFactories, categoryItemHandlerFactories, logFactory)
+    where TTreeItem : TreeItem.TreeItem, new()
+    where TCategory : ICategory, new()
+    where TLoadOptions : class
+{
+    public List<ITreeItemLoader<TTreeItem>>? CapturedLoaders { get; private set; }
+    public List<CategoryStageOption<TLoadOptions>>? CapturedStageOptions { get; private set; }
+    public List<ITreeItemLoadOptions>? CapturedTreeItemOptions { get; private set; }
+
+    public override Type GetServiceType() => typeof(TestCategoryService<TLoadOptions, TTreeItem, TCategory>);
+
+    protected override TestCategoryService<TLoadOptions, TTreeItem, TCategory> Create(
+        ILogger<TestCategoryService<TLoadOptions, TTreeItem, TCategory>> logger,
+        string name,
+        ILoaderService<LoadData<TLoadOptions>> loader,
+        string sourceName,
+        string url,
+        IEnumerable<ITreeItemLoader<TTreeItem>> categoryLoadStages,
+        IEnumerable<CategoryStageOption<TLoadOptions>> categoryStageLoadOptions,
+        IEnumerable<ITreeItemLoadOptions> stageTreeItemLoadOptions,
+        ICategoryItemHandler<TCategory> categoryItemHandler,
+        IImportSettingsProvider importSettingsProvider,
+        IImportSettings importSettings)
+    {
+        CapturedLoaders = [.. categoryLoadStages];
+        CapturedStageOptions = [.. categoryStageLoadOptions];
+        CapturedTreeItemOptions = [.. stageTreeItemLoadOptions];
+        return new TestCategoryService<TLoadOptions, TTreeItem, TCategory>(
+            logger,
+            name,
+            loader,
+            sourceName,
+            url,
+            categoryLoadStages,
+            categoryItemHandler,
+            categoryStageLoadOptions,
+            stageTreeItemLoadOptions);
     }
 }

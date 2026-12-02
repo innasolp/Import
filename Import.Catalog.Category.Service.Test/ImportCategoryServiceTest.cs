@@ -21,6 +21,9 @@ public class ImportCategoryServiceTest : ImportServiceExecutionTest<LoadData<obj
 
     private readonly Mock<ICategoryItemHandler<Cat>> _categoryItemHandlerMock = new();
 
+    readonly CategoryStageOption<object> _categoryStageOption = new() { IsTreeItem = true, LoadOptions = new object(), UrlFormat = string.Empty};
+
+    private readonly Mock<ITreeItemLoadOptions> _treeItemLoadOptionsMock = new();
 
     public ImportCategoryServiceTest(ITestOutputHelper outputHelper) : base(outputHelper)
     {
@@ -39,6 +42,8 @@ public class ImportCategoryServiceTest : ImportServiceExecutionTest<LoadData<obj
              _categoryCatalogModelMock.Object,
              _categoryLoadersMock.Select(m => m.Object),
              _categoryItemHandlerMock.Object,
+             [_categoryStageOption],
+             [_treeItemLoadOptionsMock.Object],
              _secondsInterval
              );
     }
@@ -69,7 +74,7 @@ public class ImportCategoryServiceTest : ImportServiceExecutionTest<LoadData<obj
 
         _categoryLoaderMock.Setup(s => s.LoadAsync(null,
                     It.Is<Stream>(s => s == categoryStream),
-                    It.IsAny<CancellationToken>())).
+                    It.IsAny<ITreeItemLoadOptions>())).
            ReturnsAsync([category]);
 
         await ShouldLogServiceStartedWhenLoaderExecutesSuccessfullyAsync(1000);
@@ -86,7 +91,7 @@ public class ImportCategoryServiceTest : ImportServiceExecutionTest<LoadData<obj
 
         var categoryStream = await TestExtensions.LoadItemAsync(category, CancellationToken.None);
 
-        _categoryLoaderMock.Setup(s => s.LoadAsync(null, It.Is<Stream>(s => s == categoryStream), It.IsAny<CancellationToken>())).
+        _categoryLoaderMock.Setup(s => s.LoadAsync(null, It.Is<Stream>(s => s == categoryStream), It.IsAny<ITreeItemLoadOptions>())).
             ReturnsAsync([category]);
 
         await ShouldLogImportStoppedWhenCancellationRequestedAsync(500);

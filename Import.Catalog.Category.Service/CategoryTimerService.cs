@@ -17,13 +17,22 @@ public class CategoryTimerService<TLoadOptions, TTreeCategory, TCategory> : Cate
     public CategoryTimerService(ILogger logger,
                                 string name,
                                 ILoaderService<LoadData<TLoadOptions>> loader,
-                                string categorySourceUrl,
                                 string sourceName,
                                 string url,
                                 IEnumerable<ITreeItemLoader<TTreeCategory>> categoryLoadStages,
                                 ICategoryItemHandler<TCategory> itemHandler,
-                                int? timerSecondsInterval = null,
-     TLoadOptions? categoryLoadData = null) : base(logger, name, loader, categorySourceUrl, sourceName, url, categoryLoadStages, itemHandler, categoryLoadData)
+                                IEnumerable<CategoryStageOption<TLoadOptions>> categoryStageLoadOptions, 
+                                IEnumerable<ITreeItemLoadOptions> stageTreeItemLoadOptions,
+                                int? timerSecondsInterval = null)
+     : base(logger,
+      name,
+       loader,
+        sourceName,
+        url,
+         categoryLoadStages,
+          itemHandler,
+      categoryStageLoadOptions,
+       stageTreeItemLoadOptions)
     {
         _timer = new(TimeSpan.FromSeconds(timerSecondsInterval ?? _defaultInterval));
     }

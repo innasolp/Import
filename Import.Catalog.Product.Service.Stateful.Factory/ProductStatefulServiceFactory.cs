@@ -62,7 +62,7 @@ public abstract class ProductStatefulServiceFactory<TLoadOptions, TProductStatef
         if (string.IsNullOrEmpty(serviceStateOptions.Provider))
             throw new InvalidDataException($"Can't find {nameof(ServiceStateSettings.Provider)} in {nameof(ServiceState)}.");
 
-        var serviceStateRepositoryFactory = serviceStateRepositoryFactoryList.GetFactoryByImplementationName(
+        var serviceStateRepositoryFactory = serviceStateRepositoryFactoryList.GetFactoryByTypeName(
             serviceStateOptions.Provider,
             name);
 

@@ -2,5 +2,7 @@
 
 public interface ITreeItemLoadOptions
 {
-    string? UrlFormat { get; set; }
+    public Dictionary<string, PropertyPath> PropertyPaths { get; set; }
+
+    public string[] FirstNodePath { get; set; }
 }

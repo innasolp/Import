@@ -23,10 +23,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
 
     public override string Name { get; }
 
-    private readonly string _categorySourceUrl;
     private readonly string _sourceName;
     private readonly ICategoryItemHandler<TCategory> _itemHandler;
-    private readonly TLoadOptions? _categoryLoadOptions;
+    private readonly IEnumerable<CategoryStageOption<TLoadOptions>> _categoryStageLoadOptions;
+    private readonly IEnumerable<ITreeItemLoadOptions> _stageTreeItemLoadOptions;
     private readonly IEnumerable<ITreeItemLoader<TTreeCategory>> _categoryLoadStages;
     private readonly SemaphoreSlim _handleSemaphore = new(ConcurrencyDegree, ConcurrencyDegree);
 
@@ -34,18 +34,16 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         ILogger logger,
         string name,
         ILoaderService<LoadData<TLoadOptions>> loader,
-        string categorySourceUrl,
         string sourceName,
         string url,
         IEnumerable<ITreeItemLoader<TTreeCategory>> categoryLoadStages,
         ICategoryItemHandler<TCategory> itemHandler,
-        TLoadOptions? categoryLoadOptions = null) : base(logger, loader, url)
+        IEnumerable<CategoryStageOption<TLoadOptions>> categoryStageLoadOptions, 
+        IEnumerable<ITreeItemLoadOptions> stageTreeItemLoadOptions)
+         : base(logger, loader, url)
     {
         ArgumentException.ThrowIfNullOrEmpty(name, nameof(name));
-        Name = name;
-
-        ArgumentException.ThrowIfNullOrEmpty(categorySourceUrl, nameof(categorySourceUrl));
-        _categorySourceUrl = categorySourceUrl;
+        Name = name;        
 
         ArgumentException.ThrowIfNullOrEmpty(sourceName, nameof(sourceName));
         _sourceName = sourceName;
@@ -53,8 +51,8 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         ArgumentNullException.ThrowIfNull(itemHandler, nameof(itemHandler));
         _itemHandler = itemHandler;
 
-        _categoryLoadOptions = categoryLoadOptions;
-
+        _categoryStageLoadOptions = categoryStageLoadOptions;
+        _stageTreeItemLoadOptions = stageTreeItemLoadOptions;
         if (!categoryLoadStages.Any())
             throw new ArgumentException("Collection cannot be empty.", nameof(categoryLoadStages));
         _categoryLoadStages = categoryLoadStages;
@@ -71,23 +69,35 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         var parentCategories = new List<TTreeCategory>();
         var visitedIds = new HashSet<int>();
         bool isFirstStage = true;
-        var categoryLoadData = new LoadData<TLoadOptions>{ Options = _categoryLoadOptions };
+
+        var categoryLoadOptionsEnumerator = _categoryStageLoadOptions.GetEnumerator();
+        var stageTreeItemsLoadOptionsEnumerator = _stageTreeItemLoadOptions.GetEnumerator();
+        var stagesEnumerator = _categoryLoadStages.GetEnumerator();
 
         try
         {
-            foreach (var stage in _categoryLoadStages)
+            while (stagesEnumerator.MoveNext() && 
+                   categoryLoadOptionsEnumerator.MoveNext() && 
+                   stageTreeItemsLoadOptionsEnumerator.MoveNext())
             {
                 stoppingToken.ThrowIfCancellationRequested();
+                
+                var stage = stagesEnumerator.Current;
+                var categoryStageLoadOptions = categoryLoadOptionsEnumerator.Current;        
+                var treeItemLoadOptions = stageTreeItemsLoadOptionsEnumerator.Current;            
 
                 if (isFirstStage)
                 {
                     isFirstStage = false;
 
+                    var categoryLoadData = new LoadData<TLoadOptions>{ Options = categoryStageLoadOptions.LoadOptions };
+                    
                     var (success, loadedCategories) = await LoadCategoryChildrenAsync(
-                        _categorySourceUrl,
+                        categoryStageLoadOptions.UrlFormat,
                         categoryLoadData,
                         stage,
                         parentCategory: default,
+                        treeItemLoadOptions,
                         cancellationToken: stoppingToken).ConfigureAwait(false);
 
                     if (!success)
@@ -111,26 +121,29 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                             _sourceName);
                     }
 
-                    await Task.WhenAll(loadedCategories.Select(c => HandleCategoryAsync(c, stoppingToken)))
+                    await Task.WhenAll(loadedCategories.Select(c => HandleCategoryAsync(c,c.Url, stoppingToken)))
                         .ConfigureAwait(false);
                 }
                 else
                 {
-                    if (nextStageParentCategories.Count == 0 || string.IsNullOrEmpty(stage.TreeItemLoadOptions.UrlFormat))
+                    if (nextStageParentCategories.Count == 0 || string.IsNullOrEmpty(categoryStageLoadOptions.UrlFormat))
                         break;
 
+                    var categoryLoadData = new LoadData<TLoadOptions>{ Options = categoryStageLoadOptions.LoadOptions };
+                    
                     var loadedCategories = await LoadCategoryChildrenAsync(
-                        stage.TreeItemLoadOptions.UrlFormat,
+                        categoryStageLoadOptions.UrlFormat,
                         stage,
                         nextStageParentCategories,
                         categoryLoadData,
-                        stoppingToken,
-                        visitedIds).ConfigureAwait(false);
+                        visitedIds,
+                        treeItemLoadOptions,
+                        stoppingToken : stoppingToken).ConfigureAwait(false);
 
                     foreach (var category in loadedCategories)
                         visitedIds.Add(category.Id);
 
-                    await Task.WhenAll(loadedCategories.Select(c => HandleCategoryAsync(c, stoppingToken)))
+                    await Task.WhenAll(loadedCategories.Select(c => HandleCategoryAsync(c, c.Url, stoppingToken)))
                         .ConfigureAwait(false);
 
                     nextStageParentCategories = [.. loadedCategories.Where(c => c.Children.Count == 0)];
@@ -151,8 +164,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         ITreeItemLoader<TTreeCategory> stage,
         IEnumerable<TTreeCategory> parentCategories,
         LoadData<TLoadOptions>? categoryLoadData,
-        CancellationToken stoppingToken,
-        HashSet<int> visitedIds)
+        HashSet<int> visitedIds,
+        ITreeItemLoadOptions treeItemLoadOptions,
+        bool isTreeItem = true,
+        CancellationToken stoppingToken = default)
     {
         var currentCategories = new ConcurrentBag<TTreeCategory>();
 
@@ -171,7 +186,8 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                     categoryLoadData,
                     stage,
                     parentCategory,
-                    required: !stage.IsTreeItem,
+                    treeItemLoadOptions,
+                    required: !isTreeItem,
                     cancellationToken: ct).ConfigureAwait(false);
 
                 if (success)
@@ -187,7 +203,7 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                 }
             }).ConfigureAwait(false);
 
-        if (stage.IsTreeItem && !currentCategories.IsEmpty)
+        if (isTreeItem && !currentCategories.IsEmpty)
         {
             var loadedNextParentCategories = currentCategories.Where(c => c.Children.Count == 0).ToList();
             if (loadedNextParentCategories.Count > 0)
@@ -197,8 +213,9 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                     stage,
                     loadedNextParentCategories,
                     categoryLoadData,
-                    stoppingToken,
-                    visitedIds).ConfigureAwait(false);
+                    visitedIds,
+                    treeItemLoadOptions,
+                    stoppingToken : stoppingToken).ConfigureAwait(false);
 
                 foreach (var category in loadedCategories)
                     currentCategories.Add(category);
@@ -213,6 +230,7 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         LoadData<TLoadOptions>? categoryLoadData,
         ITreeItemLoader<TTreeCategory> stage,
         TTreeCategory? parentCategory,
+        ITreeItemLoadOptions treeItemLoadOptions,
         bool required = true,
         CancellationToken cancellationToken = default)
     {
@@ -230,7 +248,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         {
             await using (stream.ConfigureAwait(false))
             {
-                var loadedCategories = await stage.LoadAsync(parentCategory, stream, cancellationToken).ConfigureAwait(false);
+                var loadedCategories = await stage.LoadAsync(parentCategory, 
+                stream, 
+                treeItemLoadOptions,
+                cancellationToken).ConfigureAwait(false);
                 return (true, loadedCategories as IReadOnlyList<TTreeCategory> ?? [.. loadedCategories]);
             }
         }
@@ -245,13 +266,13 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         }
     }
 
-    private async Task HandleCategoryAsync(TTreeCategory category, CancellationToken cancellationToken)
+    private async Task HandleCategoryAsync(TTreeCategory category, string url, CancellationToken cancellationToken)
     {
         await _handleSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var resultStatus = await _itemHandler.HandleItem(
-                new ImportCategory(ToCategory(category), _categorySourceUrl, _sourceName, Host),
+                new ImportCategory(ToCategory(category), url, _sourceName, Host),
                 cancellationToken).ConfigureAwait(false);
 
             Logger.LogInformation(

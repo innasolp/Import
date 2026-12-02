@@ -20,8 +20,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Import.Catalog.Category.Service.Factory\Import.Catalog.Category.Service.Factory.csproj" />
-    <ProjectReference Include="..\Import.TreeItem.Json\Import.TreeItem.Json.csproj" />
-    <ProjectReference Include="..\Import.TreeItem.Html\Import.TreeItem.Html.csproj" />
     <ProjectReference Include="..\Import.Settings.Json\Import.Settings.Json.csproj" />
   </ItemGroup>
 </Project>

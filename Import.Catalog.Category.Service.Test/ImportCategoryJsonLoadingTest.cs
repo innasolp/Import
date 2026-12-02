@@ -23,6 +23,12 @@ public class ImportCategoryJsonLoadingTest : ImportServiceTest<LoadData<object>,
 
     private readonly Mock<ITreeItemLoader<TestCategory>>[] _categoryLoadersMock;
 
+    private readonly CategoryStageOption<object> _categoryStageOption;
+
+    private readonly Mock<ITreeItemLoadOptions> _treeItemLoadOptionsMock = new();
+
+    private readonly string _categorySourceUrl = Guid.NewGuid().ToString();
+
     protected ResourceManager ImportCategoriesResourceManager { get; }
 
     public ImportCategoryJsonLoadingTest(ITestOutputHelper outputHelper) : base(outputHelper)
@@ -32,10 +38,14 @@ public class ImportCategoryJsonLoadingTest : ImportServiceTest<LoadData<object>,
         ImportCategoriesResourceManager = new ResourceManager("Import.Catalog.Category.Service.ImportCategoryLogMessages",
                                typeof(CategoryService< LoadData<object>, TestCategory, Cat>).Assembly);
 
-        _categoryCatalogModelMock.Setup(s => s.CategorySourceUrl).Returns(Guid.NewGuid().ToString());
+        _categoryCatalogModelMock.Setup(s => s.CategorySourceUrl).Returns(_categorySourceUrl);
         _categoryCatalogModelMock.Setup(s => s.Name).Returns(Guid.NewGuid().ToString());
         _categoryCatalogModelMock.Setup(s => s.SourceName).Returns(Guid.NewGuid().ToString());
         _categoryCatalogModelMock.Setup(s => s.SourceUrl).Returns(Guid.NewGuid().ToString());
+
+        _categoryStageOption = new CategoryStageOption<object>{ IsTreeItem = true,
+         LoadOptions = new object(), 
+        UrlFormat = _categorySourceUrl};
     }
 
     protected override CategoryTimerServiceTest CreateService(string name)
@@ -46,6 +56,8 @@ public class ImportCategoryJsonLoadingTest : ImportServiceTest<LoadData<object>,
             _categoryCatalogModelMock.Object,
             _categoryLoadersMock.Select(m => m.Object),
             _categoryItemHandlerMock.Object,
+            [_categoryStageOption],
+            [_treeItemLoadOptionsMock.Object],
             _secondsInterval
             );
     }
@@ -84,7 +96,10 @@ public class ImportCategoryJsonLoadingTest : ImportServiceTest<LoadData<object>,
 
         var name = Guid.NewGuid().ToString();
 
-        _categoryLoaderMock.Setup(s => s.LoadAsync(null, It.Is<Stream>(s => s == categoryStream), It.IsAny<CancellationToken>())).
+        _categoryLoaderMock.Setup(s => s.LoadAsync(null,
+                It.Is<Stream>(s => s == categoryStream),
+                It.IsAny<ITreeItemLoadOptions>(),
+                It.IsAny<CancellationToken>())).
             ReturnsAsync([category]);
 
         await ExecuteServiceAsync(name, 1000);

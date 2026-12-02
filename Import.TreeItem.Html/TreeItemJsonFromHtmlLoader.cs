@@ -4,29 +4,30 @@ using System.Text.Json;
 
 namespace Import.TreeItem.Html;
 
-public sealed class TreeItemJsonFromHtmlLoader<TTreeItem>(IHtmlSearcher htmlSearcher, HtmlTreeItemLoadOptions treeItemLoadOptions)
+public sealed class TreeItemJsonFromHtmlLoader<TTreeItem>(IHtmlSearcher htmlSearcher)
     : ITreeItemLoader<TTreeItem>
     where TTreeItem : TreeItem, new()
-
 {
     public IHtmlSearcher HtmlSearcher { get; } = htmlSearcher;
 
-    public bool IsTreeItem { get; } = treeItemLoadOptions.IsTree;
-
-    public HtmlTreeItemLoadOptions HtmlTreeItemLoadOptions { get; } = treeItemLoadOptions;
-
-    ITreeItemLoadOptions ITreeItemLoader<TTreeItem>.TreeItemLoadOptions => HtmlTreeItemLoadOptions;
-
-    async Task<IEnumerable<TTreeItem>> ITreeItemLoader<TTreeItem>.LoadAsync(TTreeItem? parent, Stream stream, CancellationToken cancellationToken)
+    async Task<IEnumerable<TTreeItem>> ITreeItemLoader<TTreeItem>.LoadAsync(TTreeItem? parent, 
+    Stream stream, 
+    ITreeItemLoadOptions treeItemLoadOptions, 
+    CancellationToken cancellationToken)
     {
-        return await LoadRootElementAsync(parent, stream, cancellationToken);
+        if(treeItemLoadOptions is not HtmlTreeItemLoadOptions  htmlTreeItemLoadOptions) 
+          throw new ArgumentException($"treeItemLoadOptions must be of type {typeof(HtmlTreeItemLoadOptions).Name} .");
+
+        return await LoadRootElementAsync(parent, stream, htmlTreeItemLoadOptions, cancellationToken);
     }
 
     public async Task<IEnumerable<TTreeItem>> LoadRootElementAsync(TTreeItem? parent,
         Stream stream,
-         CancellationToken cancellationToken = default)
+        HtmlTreeItemLoadOptions htmlTreeItemLoadOptions,     
+     CancellationToken cancellationToken = default)
     {
-        var values = await HtmlSearcher.GetValues(stream, HtmlTreeItemLoadOptions.HtmlSearchOptions, cancellationToken);
+        var values = await HtmlSearcher.GetValues(stream, htmlTreeItemLoadOptions.HtmlSearchOptions, 
+        cancellationToken);
         if (values.Count == 0)
             return [];
 
@@ -37,8 +38,8 @@ public sealed class TreeItemJsonFromHtmlLoader<TTreeItem>(IHtmlSearcher htmlSear
         await TreeItem.LoadAllChildrenAsync(parent: parent,
         treeItems: treeItems,
         element: rootElement,
-                nodePath: HtmlTreeItemLoadOptions.FirstNodePath,
-                 propertyPaths: HtmlTreeItemLoadOptions.PropertyPaths,
+                nodePath: htmlTreeItemLoadOptions.FirstNodePath,
+                propertyPaths: htmlTreeItemLoadOptions.PropertyPaths,
                 elementHelper: elementHelper,
                 cancellationToken: cancellationToken);
 
