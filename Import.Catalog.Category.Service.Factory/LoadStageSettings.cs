@@ -15,7 +15,7 @@ public class LoadStageSettings
     public required string ItemLoaderTypeName { get; set; }
 
     [JsonPropertyName("LoaderOptions")]
-    public required JsonObject LoaderOptionsJson { get; set; }
+    public JsonObject? LoaderOptionsJson { get; set; }
 
     [JsonPropertyName("LoadData")]
     public required JsonObject LoadDataJson { get; set; }
