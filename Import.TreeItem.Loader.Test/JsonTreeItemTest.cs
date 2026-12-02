@@ -22,15 +22,16 @@ public class JsonTreeItemTest(ITestOutputHelper testOutputHelper)
             {"Name",new PropertyPath("Name","title") },
             {"Children",new PropertyPath("Children","categories") }
         };
-        ITreeItemLoader<TestTreeItem> jsonTreeItemLoader = new JsonTreeItemLoader<TestTreeItem>(new JsonTreeItemLoadOptions
+        var jsonTreeItemLoadOptions = new JsonTreeItemLoadOptions
         {
             PropertyPaths = propertyPaths,
             FirstNodePath = nodePath
-        });
+        };
+        ITreeItemLoader<TestTreeItem> jsonTreeItemLoader = new JsonTreeItemLoader<TestTreeItem>();
 
         using FileStream fileStream = File.OpenRead(path);
 
-        var treeItems = await jsonTreeItemLoader.LoadAsync(null, fileStream);
+        var treeItems = await jsonTreeItemLoader.LoadAsync(null, fileStream, jsonTreeItemLoadOptions);
 
         fileStream.Close();
 
@@ -70,15 +71,16 @@ public class JsonTreeItemTest(ITestOutputHelper testOutputHelper)
             {"Id",new PropertyPath("Id","id") },
             {"Children",new PropertyPath("Children","children") }
         };
-        ITreeItemLoader<TestTreeItem> jsonTreeItemLoader = new JsonTreeItemLoader<TestTreeItem>(new JsonTreeItemLoadOptions
+        var jsonTreeItemLoadOptions = new JsonTreeItemLoadOptions
         {
             PropertyPaths = propertyPaths,
             FirstNodePath = nodePath
-        });
+        };
+        ITreeItemLoader<TestTreeItem> jsonTreeItemLoader = new JsonTreeItemLoader<TestTreeItem>();
 
         using FileStream fileStream = File.OpenRead(path);
 
-        var treeItems = await jsonTreeItemLoader.LoadAsync(null, fileStream);
+        var treeItems = await jsonTreeItemLoader.LoadAsync(null, fileStream, jsonTreeItemLoadOptions);
 
         fileStream.Close();
 
