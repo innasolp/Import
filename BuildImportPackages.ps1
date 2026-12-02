@@ -59,9 +59,9 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "✔ Сборка успешно завершена.`n" -ForegroundColor Green
 
 # ==========================================
-# 3. КОПИРОВАНИЕ ПАКЕТОВ
+# 3. ОЧИСТКА ЦЕЛЕВОЙ ПАПКИ И КОПИРОВАНИЕ ПАКЕТОВ
 # ==========================================
-Write-Host ">>> Шаг 3: Копирование пакетов из $SourcePackagesDir в $TargetPackagesDir..." -ForegroundColor Cyan
+Write-Host ">>> Шаг 3: Очистка $TargetPackagesDir и копирование пакетов из $SourcePackagesDir..." -ForegroundColor Cyan
 
 if (-not (Test-Path $SourcePackagesDir)) {
     Write-Warning "Исходная папка пакетов не найдена: $SourcePackagesDir. Проверьте путь генерации артефактов."
@@ -69,6 +69,21 @@ if (-not (Test-Path $SourcePackagesDir)) {
     # Создаем целевую папку, если её нет
     if (-not (Test-Path $TargetPackagesDir)) {
         New-Item -ItemType Directory -Path $TargetPackagesDir | Out-Null
+    }
+
+    # Удаляем старые версии пакетов из цели: каждая сборка выпускает новый номер версии,
+    # поэтому Copy-Item не перезаписывает файлы прошлых выпусков и в local feed их накапливается всё больше
+    $StalePackages = @(Get-ChildItem -Path $TargetPackagesDir -File |
+        Where-Object { $_.Name -like "$PackageFilter.nupkg" -or $_.Name -like "$PackageFilter.snupkg" })
+
+    if ($StalePackages.Count -eq 0) {
+        Write-Host "  Пакетов по фильтру '$PackageFilter' в целевой папке не найдено." -ForegroundColor Yellow
+    } else {
+        foreach ($pkg in $StalePackages) {
+            Remove-Item -Path $pkg.FullName -Force -ErrorAction Stop
+            Write-Host "  [Удалён из цели] $($pkg.Name)" -ForegroundColor Gray
+        }
+        Write-Host "✔ Целевая папка очищена от старых пакетов ($($StalePackages.Count) шт.).`n" -ForegroundColor Green
     }
 
     # Копируем все .nupkg и .snupkg файлы
