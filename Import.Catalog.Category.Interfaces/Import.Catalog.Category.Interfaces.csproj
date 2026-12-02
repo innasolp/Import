@@ -11,7 +11,7 @@
     <Title>Import catalog category interfaces</Title>
     <PackageOutputPath>$(MSBuildProjectDirectory)\..\packages</PackageOutputPath>
     <PackageId>$(AssemblyName)</PackageId>
-    <PackageVersion>1.0.0.1</PackageVersion>
+    <PackageVersion>$(Version)</PackageVersion>
     <Authors>innasolp</Authors>
     <RepositoryUrl>https://github.com/innasolp/Import</RepositoryUrl>
     <DebugType>embedded</DebugType>

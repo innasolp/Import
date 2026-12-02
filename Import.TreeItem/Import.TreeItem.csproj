@@ -9,7 +9,7 @@
     <Title>Import tree item abstractions</Title>
     <PackageOutputPath>$(SolutionDir)\packages</PackageOutputPath>
     <PackageId>$(AssemblyName)</PackageId>
-    <PackageVersion>1.0.0</PackageVersion>
+    <PackageVersion>$(Version)</PackageVersion>
     <Authors>innasolp</Authors>
     <RepositoryUrl>https://github.com/innasolp/Import</RepositoryUrl>
     <DebugType>embedded</DebugType>
