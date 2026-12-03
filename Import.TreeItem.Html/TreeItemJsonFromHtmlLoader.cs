@@ -18,10 +18,10 @@ public sealed class TreeItemJsonFromHtmlLoader<TTreeItem>(IHtmlSearcher htmlSear
         if(treeItemLoadOptions is not HtmlTreeItemLoadOptions  htmlTreeItemLoadOptions) 
           throw new ArgumentException($"treeItemLoadOptions must be of type {typeof(HtmlTreeItemLoadOptions).Name} .");
 
-        return await LoadRootElementAsync(parent, stream, htmlTreeItemLoadOptions, cancellationToken);
+        return await LoadElementsAsync(parent, stream, htmlTreeItemLoadOptions, cancellationToken);
     }
 
-    public async Task<IEnumerable<TTreeItem>> LoadRootElementAsync(TTreeItem? parent,
+    public async Task<IEnumerable<TTreeItem>> LoadElementsAsync(TTreeItem? parent,
         Stream stream,
         HtmlTreeItemLoadOptions htmlTreeItemLoadOptions,     
      CancellationToken cancellationToken = default)

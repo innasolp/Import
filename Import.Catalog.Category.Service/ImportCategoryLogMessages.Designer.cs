@@ -115,6 +115,15 @@ namespace Import.Catalog.Category.Service {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Children list for category {0} is empty..
+        /// </summary>
+        internal static string ChildrenListForCategoryIsEmpty {
+            get {
+                return ResourceManager.GetString("ChildrenListForCategoryIsEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Item handling error..
         /// </summary>
         internal static string ItemHandlingError {

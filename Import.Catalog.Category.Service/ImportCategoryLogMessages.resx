@@ -129,6 +129,9 @@
   <data name="ChildrenForCategoryWereNotLoaded" xml:space="preserve">
     <value>Children for category {0} were not loaded. See error log.</value>
   </data>
+  <data name="ChildrenListForCategoryIsEmpty" xml:space="preserve">
+    <value>Children list for category {0} is empty.</value>
+  </data>
   <data name="ParseHtmlFromUrlFailed" xml:space="preserve">
     <value>Error on parsing html {0}. {1}.</value>
   </data>
