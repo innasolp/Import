@@ -90,7 +90,7 @@ public static class FactoryExtensions
          return value != null;
     }
 
-    public static T GetFactoryByImplementationName<T>(this IEnumerable<T> factories, string implementationTypeName, string sourceName)
+    public static T GetFactoryByTypeName<T>(this IEnumerable<T> factories, string implementationTypeName, string sourceName)
     {
         var expectedName = NormalizeTypeName(implementationTypeName);
 
@@ -106,4 +106,43 @@ public static class FactoryExtensions
             _ => throw new InvalidDataException($"Expected exactly one service of type {implementationTypeName} for service {sourceName}."),
         };
     }
+    public static bool TryGetFactoryByTypeName<T>(this IEnumerable<T> factories, string implementationTypeName, out T? value)
+    {
+        value = default;
+        var expectedName = NormalizeTypeName(implementationTypeName);
+
+        var matches = factories
+          .Where(i => i.GetType().EqualsServiceTypeName(expectedName))
+          .Take(2)
+          .ToArray();
+
+        if (matches.Length != 0)
+        {
+            value = matches.First();
+            return true;
+        }
+
+        return false;
+    }
+
+    public static bool TryGetFactoryByImplementationName<T>(this IEnumerable<T> factories, string implementationTypeName, out T? value)
+    where T : IFactory
+    {
+        value = default;
+        var expectedName = NormalizeTypeName(implementationTypeName);
+
+        var matches = factories
+          .Where(i => i.GetServiceType().EqualsServiceTypeName(expectedName))
+          .Take(2)
+          .ToArray();
+
+        if (matches.Length != 0)
+        {
+            value = matches.First();
+            return true;
+        }
+
+        return false;
+    }
+
 }

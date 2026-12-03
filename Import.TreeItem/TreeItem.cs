@@ -120,9 +120,18 @@ public abstract class TreeItem : ITreeItem
             cancellationToken.ThrowIfCancellationRequested();
 
             if (!TryGetTreeItemFrom(element, propertyPaths, elementHelper, out TTreeItem? treeItem)
-                || treeItem is null
-                || treeItem.Id == parent?.Id)
+                || treeItem is null)
             {
+                continue;
+            }
+
+            if (treeItem.Id == parent?.Id)
+            {
+                if (childrenPath is not null
+                    && elementHelper.TryGetElementEnumerable(element, childrenPath.Path, out var matchedParentChildren))
+                {
+                    LoadChildrenTree(parent, treeItems, matchedParentChildren, propertyPaths, childrenPath, elementHelper, cancellationToken);
+                }
                 continue;
             }
 

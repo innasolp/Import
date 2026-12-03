@@ -5,9 +5,18 @@ namespace Import.Catalog.Category.Service.Factory;
 
 public class LoadStageSettings
 {
-    [JsonPropertyName("Options")]
-    public required JsonObject OptionsJson { get; set; }
+    [JsonPropertyName("ItemOptions")]
+    public required JsonObject ItemOptionsJson { get; set; }
 
-    [JsonPropertyName("Type")]
-    public required string TypeName { get; set; }
+    [JsonPropertyName("ItemOptionType")]
+    public required string ItemOptionTypeName { get; set; }
+
+    [JsonPropertyName("ItemLoaderType")]
+    public required string ItemLoaderTypeName { get; set; }
+
+    [JsonPropertyName("LoaderOptions")]
+    public JsonObject? LoaderOptionsJson { get; set; }
+
+    [JsonPropertyName("LoadData")]
+    public required JsonObject LoadDataJson { get; set; }
 }

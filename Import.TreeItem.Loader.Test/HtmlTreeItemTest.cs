@@ -34,11 +34,11 @@ public class HtmlTreeItemTest
             FirstNodePath = _ozonNodePath
         };
         var htmlSearcher = HtmlSearchFactory.CreateSearcher(SearchMatchType.Like);
-        ITreeItemLoader<TestTreeItem> loader = new TreeItemJsonFromHtmlLoader<TestTreeItem>(htmlSearcher, options);
+        ITreeItemLoader<TestTreeItem> loader = new TreeItemJsonFromHtmlLoader<TestTreeItem>(htmlSearcher);
 
         using FileStream fileStream = File.OpenRead(_path);
 
-        var treeItems = await loader.LoadAsync(null, fileStream);
+        var treeItems = await loader.LoadAsync(null, fileStream, options);
 
         fileStream.Close();
 
