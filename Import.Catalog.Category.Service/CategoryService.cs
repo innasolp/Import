@@ -51,11 +51,22 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         ArgumentNullException.ThrowIfNull(itemHandler, nameof(itemHandler));
         _itemHandler = itemHandler;
 
-        _categoryStageLoadOptions = categoryStageLoadOptions;
-        _stageTreeItemLoadOptions = stageTreeItemLoadOptions;
-        if (!categoryStageTreeItemLoaders.Any())
+        ArgumentNullException.ThrowIfNull(categoryStageLoadOptions, nameof(categoryStageLoadOptions));
+        ArgumentNullException.ThrowIfNull(stageTreeItemLoadOptions, nameof(stageTreeItemLoadOptions));
+        ArgumentNullException.ThrowIfNull(categoryStageTreeItemLoaders, nameof(categoryStageTreeItemLoaders));
+
+        var stageLoaders = categoryStageTreeItemLoaders.ToArray();
+        var stageCategoryOptions = categoryStageLoadOptions.ToArray();
+        var stageTreeOptions = stageTreeItemLoadOptions.ToArray();
+
+        if (stageLoaders.Length == 0)
             throw new ArgumentException("Collection cannot be empty.", nameof(categoryStageTreeItemLoaders));
-        _categoryStageTreeItemLoaders = categoryStageTreeItemLoaders;
+        if (stageLoaders.Length != stageCategoryOptions.Length || stageLoaders.Length != stageTreeOptions.Length)
+            throw new ArgumentException("Stage loaders, category stage options, and tree-item options must contain equal counts.");
+
+        _categoryStageLoadOptions = stageCategoryOptions;
+        _stageTreeItemLoadOptions = stageTreeOptions;
+        _categoryStageTreeItemLoaders = stageLoaders;
     }
 
     protected override async Task ProcessAsync(CancellationToken stoppingToken)

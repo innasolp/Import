@@ -74,7 +74,8 @@ public class ImportCategoryServiceTest : ImportServiceExecutionTest<LoadData<obj
 
         _categoryLoaderMock.Setup(s => s.LoadAsync(null,
                     It.Is<Stream>(s => s == categoryStream),
-                    It.IsAny<ITreeItemLoadOptions>())).
+                    It.IsAny<ITreeItemLoadOptions>(),
+                    It.IsAny<CancellationToken>())).
            ReturnsAsync([category]);
 
         await ShouldLogServiceStartedWhenLoaderExecutesSuccessfullyAsync(1000);
@@ -91,7 +92,10 @@ public class ImportCategoryServiceTest : ImportServiceExecutionTest<LoadData<obj
 
         var categoryStream = await TestExtensions.LoadItemAsync(category, CancellationToken.None);
 
-        _categoryLoaderMock.Setup(s => s.LoadAsync(null, It.Is<Stream>(s => s == categoryStream), It.IsAny<ITreeItemLoadOptions>())).
+        _categoryLoaderMock.Setup(s => s.LoadAsync(null,
+                    It.Is<Stream>(s => s == categoryStream),
+                    It.IsAny<ITreeItemLoadOptions>(),
+                    It.IsAny<CancellationToken>())).
             ReturnsAsync([category]);
 
         await ShouldLogImportStoppedWhenCancellationRequestedAsync(500);

@@ -21,6 +21,11 @@ public abstract class CategoryServiceFactory<TLoadOptions, TCategoryService, TTr
     where TLoadOptions : class
     where TCategoryService : CategoryService<TLoadOptions, TTreeItem, TCategory>
 {
+    private static readonly JsonSerializerOptions _stageLoadDataSerializerOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     private const string LoadStages = "LoadStages";
     private const string Loader = "Loader";
     private const string CategoryItemHandler = "CategoryItemHandler";
@@ -55,7 +60,9 @@ public abstract class CategoryServiceFactory<TLoadOptions, TCategoryService, TTr
 
             try
             {
-                 var loadData = JsonSerializer.Deserialize<CategoryStageOption<TLoadOptions>>(stageSettings.LoadDataJson.ToJsonString());
+                 var loadData = JsonSerializer.Deserialize<CategoryStageOption<TLoadOptions>>(
+                     stageSettings.LoadDataJson.ToJsonString(),
+                     _stageLoadDataSerializerOptions);
                  stageloadDataList.Add(loadData);
             }
             catch(Exception ex)
