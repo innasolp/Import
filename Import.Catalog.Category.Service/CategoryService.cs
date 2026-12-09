@@ -19,7 +19,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         TCategory Category,
         string CategorySourceUrl,
         string SourceName,
-        string SourceUrl) : IImportCategory<TCategory>;
+        string SourceUrl) : IImportCategory<TCategory>
+    {
+        public bool IsParent { get; init; }
+    }
 
     public override string Name { get; }
 
@@ -79,7 +82,9 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         var nextStageParentCategories = new List<TTreeCategory>();
         var parentCategories = new List<TTreeCategory>();
         var visitedIds = new HashSet<int>();
+        var pendingCategories = new List<TTreeCategory>();
         bool isFirstStage = true;
+        int stageIndex = 0;
 
         var categoryLoadOptionsEnumerator = _categoryStageLoadOptions.GetEnumerator();
         var stageTreeItemsLoadOptionsEnumerator = _stageTreeItemLoadOptions.GetEnumerator();
@@ -92,6 +97,8 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                    stageTreeItemsLoadOptionsEnumerator.MoveNext())
             {
                 stoppingToken.ThrowIfCancellationRequested();
+
+                bool isLastStage = stageIndex == _categoryStageLoadOptions.Count() - 1;
                 
                 var stageTreeItemLoader = categoryStageTreeItemLoadersEnumerator.Current;
                 var categoryStageLoadOptions = categoryLoadOptionsEnumerator.Current;        
@@ -133,8 +140,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                             _sourceName);
                     }
 
-                    await Task.WhenAll(loadedCategories.Select(c => HandleCategoryAsync(c,c.Url, stoppingToken)))
-                        .ConfigureAwait(false);
+                    var categoriesToHandle = loadedCategories.Where(c => c.Children.Count > 0 || isLastStage).ToList();
+                    pendingCategories.RemoveAll(p => categoriesToHandle.Any(c => c.Id == p.Id));
+                    pendingCategories.AddRange(loadedCategories.Where(c => !categoriesToHandle.Contains(c)));
+                    await Task.WhenAll(categoriesToHandle.Select(c => HandleCategoryAsync(c, c.Url, stoppingToken))).ConfigureAwait(false);
                 }
                 else
                 {
@@ -165,11 +174,15 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                             _sourceName);
                     }    
 
-                    await Task.WhenAll(loadedCategories.Select(c => HandleCategoryAsync(c, c.Url, stoppingToken)))
-                        .ConfigureAwait(false);
+                    var categoriesToHandle = loadedCategories.Where(c => c.Children.Count > 0 || isLastStage).ToList();
+                    pendingCategories.RemoveAll(p => categoriesToHandle.Any(c => c.Id == p.Id));
+                    pendingCategories.AddRange(loadedCategories.Where(c => !categoriesToHandle.Contains(c)));
+                    await Task.WhenAll(categoriesToHandle.Select(c => HandleCategoryAsync(c, c.Url, stoppingToken))).ConfigureAwait(false);
 
                     nextStageParentCategories = [.. loadedCategories.Where(c => c.Children.Count == 0)];
                 }
+
+                stageIndex++;
             }
         }
         finally
@@ -179,6 +192,8 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                 parentCategory.Dispose();
             }
         }
+
+        await Task.WhenAll(pendingCategories.Select(c => HandleCategoryAsync(c, c.Url, stoppingToken))).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<TTreeCategory>> LoadAllCategoriesChildrenAsync(
@@ -298,7 +313,7 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         try
         {
             var resultStatus = await _itemHandler.HandleItem(
-                new ImportCategory(ToCategory(category), url, _sourceName, Host),
+                new ImportCategory(ToCategory(category), url, _sourceName, Host) { IsParent = category.Children.Count > 0 },
                 cancellationToken).ConfigureAwait(false);
 
             Logger.LogInformation(

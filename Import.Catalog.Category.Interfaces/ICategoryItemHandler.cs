@@ -12,6 +12,8 @@ public interface IImportCategory<TCategory>
     string SourceName { get; }
 
     string SourceUrl { get; }
+
+    bool IsParent { get; }
 }
 
 public interface ICategoryItemHandler<TCategory> : IItemHandler<IImportCategory<TCategory>, ResultStatus>
