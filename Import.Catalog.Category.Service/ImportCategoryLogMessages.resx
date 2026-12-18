@@ -117,24 +117,30 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="CategoryNameIdForCatalogWasLoaded" xml:space="preserve">
-    <value>Category {0}-{1} for catalog {2} was loaded.</value>
+  <data name="CategoryNameIdUrlForCatalogWasLoaded" xml:space="preserve">
+    <value>Category {0}-{1} {2} for catalog {3} was loaded.</value>
   </data>
-  <data name="CategoryNameIdForCatalogWasHandled" xml:space="preserve">
-    <value>Category {0}-{1} for catalog {2} was handled with status {3}.</value>
+  <data name="CategoryNameIdUrlForCatalogWasHandled" xml:space="preserve">
+    <value>Category {0}-{1} {2} for catalog {3} was handled with status {3}.</value>
   </data>
   <data name="CategoriesWereNotLoaded" xml:space="preserve">
     <value>Categories for catalog {0} {1} was not loaded. See error log.</value>
   </data>
-  <data name="ChildrenForCategoryWereNotLoaded" xml:space="preserve">
-    <value>Children for category {0} were not loaded. See error log.</value>
+  <data name="ChildrenForCategoryNameIdUrlWereNotLoaded" xml:space="preserve">
+    <value>Children for category {0} {1} {2} were not loaded. See error log.</value>
   </data>
-  <data name="ChildrenListForCategoryIsEmpty" xml:space="preserve">
-    <value>Children list for category {0} is empty.</value>
+  <data name="CategoryForUrlWereNotLoaded" xml:space="preserve">
+    <value>Category for url {0} were not loaded. See error log.</value>
+  </data>
+  <data name="ChildrenListForCategoryNameIdUrlIsEmpty" xml:space="preserve">
+    <value>Children list for category {0} {1} {2} is empty.</value>
+  </data>
+  <data name="ChildrenListForRootCategoryIsEmpty" xml:space="preserve">
+    <value>Children list for root category is empty.</value>
   </data>
   <data name="ParseHtmlFromUrlFailed" xml:space="preserve">
     <value>Error on parsing html {0}. {1}.</value>
-  </data>
+  </data>  
   <data name="ItemHandlingError" xml:space="preserve">
     <value>Item handling error.</value>
   </data>
@@ -144,7 +150,7 @@
   <data name="CategoryWasNotLoaded" xml:space="preserve">
     <value>Category from url {0} was not loaded. See error log.</value>
   </data>
-  <data name="CategoryHandlingError" xml:space="preserve">
-    <value>Category {0}-{1} handling failed: {2}</value>
+  <data name="CategoryNameIdUrlHandlingError" xml:space="preserve">
+    <value>Category {0}-{1} {2} handling failed: {2}</value>
   </data>
 </root>

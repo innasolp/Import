@@ -104,8 +104,8 @@ public class ImportCategoryJsonLoadingTest : ImportServiceTest<LoadData<object>,
 
         await ExecuteServiceAsync(name, 1000);
 
-        LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoryNameIdForCatalogWasLoaded"),
-            category.Name, category.Id, _categoryCatalogModelMock.Object.SourceName);
+        LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoryNameIdUrlForCatalogWasLoaded"),
+            category.Name, category.Id, category.Url, _categoryCatalogModelMock.Object.SourceName);
     }
 
     [Fact]

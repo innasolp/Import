@@ -134,9 +134,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                     foreach (var category in loadedCategories)
                     {
                         Logger.LogInformation(
-                            ImportCategoryLogMessages.CategoryNameIdForCatalogWasLoaded,
+                            ImportCategoryLogMessages.CategoryNameIdUrlForCatalogWasLoaded,
                             category.Name,
                             category.Id,
+                            category.Url,
                             _sourceName);
                     }
 
@@ -168,9 +169,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                     foreach (var category in loadedCategories)
                     {
                         Logger.LogInformation(
-                            ImportCategoryLogMessages.CategoryNameIdForCatalogWasLoaded,
+                            ImportCategoryLogMessages.CategoryNameIdUrlForCatalogWasLoaded,
                             category.Name,
                             category.Id,
+                            category.Url,
                             _sourceName);
                     }    
 
@@ -290,8 +292,14 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                 treeItemLoadOptions,
                 cancellationToken).ConfigureAwait(false);
 
-                if(required && (loadedCategories == null || !loadedCategories.Any()))
-                  Logger.LogWarning(ImportCategoryLogMessages.ChildrenListForCategoryIsEmpty, parentCategory?.Name ?? "Parent");
+                if (required && (loadedCategories == null || !loadedCategories.Any()))
+                {
+                    if (parentCategory == null)
+                        Logger.LogWarning(ImportCategoryLogMessages.ChildrenListForRootCategoryIsEmpty);
+                    else
+                        Logger.LogWarning(ImportCategoryLogMessages.ChildrenListForCategoryNameIdUrlIsEmpty,
+                         parentCategory.Name, parentCategory.Id, parentCategory.Url);
+                }
 
                 return (true, loadedCategories as IReadOnlyList<TTreeCategory> ?? [.. loadedCategories]);
             }
@@ -302,7 +310,7 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         }
         catch (Exception e)
         {
-            Logger.LogError(e, ImportCategoryLogMessages.ChildrenForCategoryWereNotLoaded, url);
+            Logger.LogError(e, ImportCategoryLogMessages.CategoryForUrlWereNotLoaded, url);
             return (false, []);
         }
     }
@@ -317,9 +325,10 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
                 cancellationToken).ConfigureAwait(false);
 
             Logger.LogInformation(
-                ImportCategoryLogMessages.CategoryNameIdForCatalogWasHandled,
+                ImportCategoryLogMessages.CategoryNameIdUrlForCatalogWasHandled,
                 category.Name,
                 category.Id,
+                category.Url,
                 _sourceName,
                 resultStatus);
         }
@@ -329,7 +338,8 @@ public abstract class CategoryService<TLoadOptions, TTreeCategory, TCategory> : 
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, ImportCategoryLogMessages.CategoryHandlingError, category.Name, category.Id, ex.Message);
+            Logger.LogError(ex, ImportCategoryLogMessages.CategoryNameIdUrlHandlingError, 
+              category.Name, category.Id, category.Url, ex.Message);
             throw;
         }
         finally

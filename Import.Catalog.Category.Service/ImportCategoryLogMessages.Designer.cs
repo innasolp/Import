@@ -70,29 +70,38 @@ namespace Import.Catalog.Category.Service {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Category {0}-{1} handling failed: {2}.
+        ///   Looks up a localized string similar to Category for url {0} were not loaded. See error log..
         /// </summary>
-        internal static string CategoryHandlingError {
+        internal static string CategoryForUrlWereNotLoaded {
             get {
-                return ResourceManager.GetString("CategoryHandlingError", resourceCulture);
+                return ResourceManager.GetString("CategoryForUrlWereNotLoaded", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Category {0}-{1} for catalog {2} was handled with status {3}..
+        ///   Looks up a localized string similar to Category {0}-{1} {2} for catalog {3} was handled with status {3}..
         /// </summary>
-        internal static string CategoryNameIdForCatalogWasHandled {
+        internal static string CategoryNameIdUrlForCatalogWasHandled {
             get {
-                return ResourceManager.GetString("CategoryNameIdForCatalogWasHandled", resourceCulture);
+                return ResourceManager.GetString("CategoryNameIdUrlForCatalogWasHandled", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Category {0}-{1} for catalog {2} was loaded..
+        ///   Looks up a localized string similar to Category {0}-{1} {2} for catalog {3} was loaded..
         /// </summary>
-        internal static string CategoryNameIdForCatalogWasLoaded {
+        internal static string CategoryNameIdUrlForCatalogWasLoaded {
             get {
-                return ResourceManager.GetString("CategoryNameIdForCatalogWasLoaded", resourceCulture);
+                return ResourceManager.GetString("CategoryNameIdUrlForCatalogWasLoaded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Category {0}-{1} {2} handling failed: {2}.
+        /// </summary>
+        internal static string CategoryNameIdUrlHandlingError {
+            get {
+                return ResourceManager.GetString("CategoryNameIdUrlHandlingError", resourceCulture);
             }
         }
         
@@ -106,20 +115,29 @@ namespace Import.Catalog.Category.Service {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Children for category {0} were not loaded. See error log..
+        ///   Looks up a localized string similar to Children for category {0} {1} {2} were not loaded. See error log..
         /// </summary>
-        internal static string ChildrenForCategoryWereNotLoaded {
+        internal static string ChildrenForCategoryNameIdUrlWereNotLoaded {
             get {
-                return ResourceManager.GetString("ChildrenForCategoryWereNotLoaded", resourceCulture);
+                return ResourceManager.GetString("ChildrenForCategoryNameIdUrlWereNotLoaded", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Children list for category {0} is empty..
+        ///   Looks up a localized string similar to Children list for category {0} {1} {2} is empty..
         /// </summary>
-        internal static string ChildrenListForCategoryIsEmpty {
+        internal static string ChildrenListForCategoryNameIdUrlIsEmpty {
             get {
-                return ResourceManager.GetString("ChildrenListForCategoryIsEmpty", resourceCulture);
+                return ResourceManager.GetString("ChildrenListForCategoryNameIdUrlIsEmpty", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Children list for root category is empty..
+        /// </summary>
+        internal static string ChildrenListForRootCategoryIsEmpty {
+            get {
+                return ResourceManager.GetString("ChildrenListForRootCategoryIsEmpty", resourceCulture);
             }
         }
         
