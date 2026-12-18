@@ -125,10 +125,7 @@
   </data>
   <data name="CategoriesWereNotLoaded" xml:space="preserve">
     <value>Categories for catalog {0} {1} was not loaded. See error log.</value>
-  </data>
-  <data name="ChildrenForCategoryNameIdUrlWereNotLoaded" xml:space="preserve">
-    <value>Children for category {0} {1} {2} were not loaded. See error log.</value>
-  </data>
+  </data>  
   <data name="CategoryForUrlWereNotLoaded" xml:space="preserve">
     <value>Category for url {0} were not loaded. See error log.</value>
   </data>

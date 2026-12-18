@@ -1,5 +1,5 @@
 ﻿# ==========================================
-# НАСТРОЙКИ (Укажите ваши пути)
+# SETTINGS (Specify your paths)
 # ==========================================
 $SolutionPath = Join-Path $PSScriptRoot "./Import.slnx"
 $SourcePackagesDir = Join-Path $PSScriptRoot "./packages"
@@ -25,12 +25,12 @@ if ($null -ne $env:NUGET_PACKAGES -and (Test-Path $env:NUGET_PACKAGES)) {
     }
 }
 
-# Имя вашей библиотеки/пакетов, которые нужно удалить из кэша NuGet
-# (Поддерживает подстановочные знаки, например, "MyCompany.*")
+# Name of your library/packages to remove from the NuGet cache
+# (Supports wildcards, e.g. "MyCompany.*")
 $PackageFilter = "Import.*" 
 
 # ==========================================
-# 1. ОЧИСТКА SourcePackagesDir
+# 1. CLEAN SourcePackagesDir
 # ==========================================
 Write-Host ">>> Шаг 1: Очистка $SourcePackagesDir..." -ForegroundColor Cyan
 
@@ -46,11 +46,11 @@ if (Test-Path $SourcePackagesDir) {
 }
 
 # ==========================================
-# 2. СБОРКА ПРОЕКТА (Rebuild)
+# 2. BUILD PROJECT (Rebuild)
 # ==========================================
 Write-Host ">>> Шаг 2: Очистка и сборка решения $SolutionPath..." -ForegroundColor Cyan
 
-# dotnet build с флагом --no-incremental выполняет полную пересборку (аналог rebuild)
+# dotnet build with the --no-incremental flag performs a full rebuild (equivalent to rebuild)
 dotnet build $SolutionPath --configuration Release --no-incremental
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Ошибка сборки решения. Скрипт остановлен."
@@ -59,20 +59,20 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "✔ Сборка успешно завершена.`n" -ForegroundColor Green
 
 # ==========================================
-# 3. ОЧИСТКА ЦЕЛЕВОЙ ПАПКИ И КОПИРОВАНИЕ ПАКЕТОВ
+# 3. CLEAN TARGET FOLDER AND COPY PACKAGES
 # ==========================================
 Write-Host ">>> Шаг 3: Очистка $TargetPackagesDir и копирование пакетов из $SourcePackagesDir..." -ForegroundColor Cyan
 
 if (-not (Test-Path $SourcePackagesDir)) {
     Write-Warning "Исходная папка пакетов не найдена: $SourcePackagesDir. Проверьте путь генерации артефактов."
 } else {
-    # Создаем целевую папку, если её нет
+    # Create the target folder if it doesn't exist
     if (-not (Test-Path $TargetPackagesDir)) {
         New-Item -ItemType Directory -Path $TargetPackagesDir | Out-Null
     }
 
-    # Удаляем старые версии пакетов из цели: каждая сборка выпускает новый номер версии,
-    # поэтому Copy-Item не перезаписывает файлы прошлых выпусков и в local feed их накапливается всё больше
+    # Remove old package versions from the target: each build produces a new version number,
+    # so Copy-Item does not overwrite files from previous releases and they keep accumulating in the local feed
     $StalePackages = @(Get-ChildItem -Path $TargetPackagesDir -File |
         Where-Object { $_.Name -like "$PackageFilter.nupkg" -or $_.Name -like "$PackageFilter.snupkg" })
 
@@ -86,7 +86,7 @@ if (-not (Test-Path $SourcePackagesDir)) {
         Write-Host "✔ Целевая папка очищена от старых пакетов ($($StalePackages.Count) шт.).`n" -ForegroundColor Green
     }
 
-    # Копируем все .nupkg и .snupkg файлы
+    # Copy all .nupkg and .snupkg files
     Get-ChildItem -Path $SourcePackagesDir -Filter *.nupkg -Recurse | ForEach-Object {
         $destFile = Join-Path $TargetPackagesDir $_.Name
         Copy-Item -Path $_.FullName -Destination $destFile -Force -ErrorAction Stop
@@ -96,12 +96,12 @@ if (-not (Test-Path $SourcePackagesDir)) {
 }
 
 # ==========================================
-# 4. ОЧИСТКА ГЛОБАЛЬНОГО КЭША NUGET
+# 4. CLEAN GLOBAL NUGET CACHE
 # ==========================================
 Write-Host ">>> Шаг 4: Удаление старых пакетов из глобального кэша NuGet ($NugetCacheDir)..." -ForegroundColor Cyan
 
 if (Test-Path $NugetCacheDir) {
-    # Ищем папки пакетов, соответствующие фильтру
+    # Find package folders matching the filter
     $CachedPackages = Get-ChildItem -Path $NugetCacheDir -Directory -Filter $PackageFilter
 
     if ($CachedPackages.Count -eq 0) {

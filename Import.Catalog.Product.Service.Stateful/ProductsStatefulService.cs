@@ -119,7 +119,7 @@ public abstract class ProductStatefulService<TLoadOptions, TCategory, TProductIt
                 current.Path == targetCategory.Path &&
                 current.Category == targetCategory.Category)
             {
-                // Саму целевую категорию тоже извлекаем, чтобы не обработать её повторно на следующей итерации
+                // Also dequeue the target category itself so it is not processed again on the next iteration
                 break;
             }
         }

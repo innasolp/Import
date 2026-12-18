@@ -43,7 +43,7 @@ public abstract class ProductService<TLoadOptions, TCategory, TProductItem>(
     private readonly ConcurrentQueue<(IProductCatalogCategory Category, CategoryProcessState State)> _failedCategories = new();
 
     protected readonly string ProductPathFormat = productPathFormat;
-    protected readonly string CategoryPathFormat = categoryPathFormat; // Исправлена кириллическая 'С'
+    protected readonly string CategoryPathFormat = categoryPathFormat; // Fixed the Cyrillic 'С'
     protected readonly string SourceName = sourceName;
 
     private readonly ICategoryPaging<TCategory> _categoryPaging = categoryPaging;
@@ -423,7 +423,7 @@ public abstract class ProductService<TLoadOptions, TCategory, TProductItem>(
             {
                 throw;
             }
-            catch (Exception ex) // Ловим любые ошибки десериализации, а не только JsonException
+            catch (Exception ex) // Catch any deserialization errors, not just JsonException
             {
                 Logger.LogError(ex, ImportProductLogMessages.SerializationFailed, typeof(TCategory).Name, dataPath);
                 return (false, default);

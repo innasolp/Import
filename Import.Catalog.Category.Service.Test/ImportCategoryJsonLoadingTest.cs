@@ -130,4 +130,92 @@ public class ImportCategoryJsonLoadingTest : ImportServiceTest<LoadData<object>,
         LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoriesWereNotLoaded"),
             _categoryCatalogModelMock.Object.SourceName, _categoryCatalogModelMock.Object.SourceUrl);
     }
+
+    [Fact]
+    public async Task LogInfoCategoryWasNotLoadedWhenCategoriesUrlLoadFailed()
+    {
+        LoaderMock.Reset();
+        LoaderMock.SetupStartSuccess();
+        LoaderMock.Setup(s => s.Name).Returns($"{Guid.NewGuid()}");
+
+        // required == true so that CategoryWasNotLoaded is logged when loading fails.
+        _categoryStageOption.IsTreeItem = false;
+
+        LoaderMock.Setup(w =>
+            w.Load(_categorySourceUrl,
+            It.IsAny<LoadData<object>?>(),
+            It.IsAny<CancellationToken>()))
+            .Throws(new NoActionLoaderServiceException("Category loading failed"));
+
+        var name = Guid.NewGuid().ToString();
+
+        await ExecuteServiceAsync(name, 1000);
+
+        LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoryWasNotLoaded"), _categorySourceUrl);
+        LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoriesWereNotLoaded"),
+            _categoryCatalogModelMock.Object.SourceName, _categoryCatalogModelMock.Object.SourceUrl);
+    }
+
+    [Fact]
+    public async Task LogErrorCategoryForUrlWereNotLoadedWhenCategoryParsingFailed()
+    {
+        LoaderMock.Reset();
+        LoaderMock.SetupStartSuccess();
+        LoaderMock.Setup(s => s.Name).Returns($"{Guid.NewGuid()}");
+
+        var categoryStream = await TestExtensions.LoadItemAsync(Helper.CreateCategory(), CancellationToken.None);
+        LoaderMock.Setup(w =>
+            w.Load(_categorySourceUrl,
+            It.IsAny<LoadData<object>?>(),
+            It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categoryStream);
+
+        var exception = new InvalidOperationException("Category parsing failed");
+        _categoryLoaderMock.Setup(s => s.LoadAsync(null,
+                It.Is<Stream>(s => s == categoryStream),
+                It.IsAny<ITreeItemLoadOptions>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(exception);
+
+        var name = Guid.NewGuid().ToString();
+
+        await ExecuteServiceAsync(name, 1000);
+
+        LoggerMock.VerifyError(exception, ImportCategoriesResourceManager.GetString("CategoryForUrlWereNotLoaded"),
+            _categorySourceUrl);
+        LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoriesWereNotLoaded"),
+            _categoryCatalogModelMock.Object.SourceName, _categoryCatalogModelMock.Object.SourceUrl);
+    }
+
+    [Fact]
+    public async Task LogWarningChildrenListForRootCategoryIsEmptyWhenNoCategoriesLoaded()
+    {
+        LoaderMock.Reset();
+        LoaderMock.SetupStartSuccess();
+        LoaderMock.Setup(s => s.Name).Returns($"{Guid.NewGuid()}");
+
+        // required == true and parentCategory == null (first stage), so a warning is logged for the root.
+        _categoryStageOption.IsTreeItem = false;
+
+        var categoryStream = await TestExtensions.LoadItemAsync(Helper.CreateCategory(), CancellationToken.None);
+        LoaderMock.Setup(w =>
+            w.Load(_categorySourceUrl,
+            It.IsAny<LoadData<object>?>(),
+            It.IsAny<CancellationToken>()))
+            .ReturnsAsync(categoryStream);
+
+        _categoryLoaderMock.Setup(s => s.LoadAsync(null,
+                It.Is<Stream>(s => s == categoryStream),
+                It.IsAny<ITreeItemLoadOptions>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<TestCategory>());
+
+        var name = Guid.NewGuid().ToString();
+
+        await ExecuteServiceAsync(name, 1000);
+
+        LoggerMock.VerifyWarning(ImportCategoriesResourceManager.GetString("ChildrenListForRootCategoryIsEmpty"));
+        LoggerMock.VerifyInfo(ImportCategoriesResourceManager.GetString("CategoriesWereNotLoaded"),
+            _categoryCatalogModelMock.Object.SourceName, _categoryCatalogModelMock.Object.SourceUrl);
+    }
 }

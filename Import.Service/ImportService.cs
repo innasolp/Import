@@ -157,7 +157,7 @@ public abstract class ImportService<TData>(ILogger logger, ILoaderService<TData>
     {
         if (_resetTryCount >= MaxResetTryCount)
         {
-            Interlocked.Exchange(ref _resetTryCount, 0); // Сбрасываем счётчик перед выбросом фатального исключения
+            Interlocked.Exchange(ref _resetTryCount, 0); // Reset the counter before throwing the fatal exception
             Logger.LogError(e, LogMessages.ImportWasStoppedLoaderServiceAlreadyReseted, LoaderService.Name, Name);
             var message = string.Format(Messages.ImportWasCancelledOnUrlBecauseLoaderFailed, Name, url, LoaderService.Name);
             throw new ImportErrorException(message, e);
@@ -172,7 +172,7 @@ public abstract class ImportService<TData>(ILogger logger, ILoaderService<TData>
         }
         catch (OperationCanceledException)
         {
-            throw; // Нельзя проглатывать отмену операции
+            throw; // Operation cancellation must not be swallowed
         }
         catch (Exception resetException)
         {

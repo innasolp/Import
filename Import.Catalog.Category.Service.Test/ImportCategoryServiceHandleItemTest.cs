@@ -11,9 +11,9 @@ using Cat = global::Import.Catalog.Category.Interfaces.Category;
 namespace Import.Catalog.Category.Service.Test;
 
 /// <summary>
-/// Проверяет, что <see cref="ICategoryItemHandler{TCategory}.HandleItem"/> вызывается
-/// только для тех treeItem, у которых <c>Children.Count > 0</c>, пока идёт загрузка,
-/// и что по завершении загрузки <c>HandleItem</c> вызывается для всех загруженных категорий.
+/// Verifies that <see cref="ICategoryItemHandler{TCategory}.HandleItem"/> is called
+/// only for those treeItems that have <c>Children.Count > 0</c> while loading is in progress,
+/// and that after loading completes <c>HandleItem</c> is called for all loaded categories.
 /// </summary>
 public class ImportCategoryServiceHandleItemTest
     : ImportServiceTest<LoadData<object>, CategoryTimerServiceTest, ILogger<CategoryTimerServiceTest>>
@@ -74,7 +74,7 @@ public class ImportCategoryServiceHandleItemTest
         LoaderMock.SetupStartSuccess();
         LoaderMock.Setup(s => s.Name).Returns(Guid.NewGuid().ToString());
 
-        // Категория-родитель (Children.Count > 0) и категория-лист (Children.Count == 0).
+        // Parent category (Children.Count > 0) and leaf category (Children.Count == 0).
         var parent = new TestCategory { Id = 101, Name = "Parent", Url = "http://parent" };
         var child = new TestCategory
         {
@@ -89,7 +89,7 @@ public class ImportCategoryServiceHandleItemTest
 
         var leaf = new TestCategory { Id = 201, Name = "Leaf", Url = "http://leaf" };
 
-        // Первая стадия загружает категории с источника: одна с детьми, одна без детей.
+        // The first stage loads categories from the source: one with children, one without children.
         var firstStageStream = await TestExtensions.LoadItemAsync(parent, CancellationToken.None);
         LoaderMock
             .Setup(w => w.Load(_categorySourceUrl, It.IsAny<LoadData<object>?>(), It.IsAny<CancellationToken>()))
@@ -99,7 +99,7 @@ public class ImportCategoryServiceHandleItemTest
             .Setup(s => s.LoadAsync(null, firstStageStream, It.IsAny<ITreeItemLoadOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([parent, leaf]);
 
-        // Вторая стадия загружает детей листовых категорий; у листа детей нет.
+        // The second stage loads children of the leaf categories; the leaf has no children.
         var secondStageStarted = false;
         var leafChildrenUrl = string.Format(_childrenUrlFormat, leaf.Id);
         LoaderMock
@@ -114,7 +114,7 @@ public class ImportCategoryServiceHandleItemTest
             .Setup(s => s.LoadAsync(leaf, It.IsAny<Stream>(), It.IsAny<ITreeItemLoadOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<TestCategory>());
 
-        // Фиксируем, для каких категорий и когда вызывался HandleItem.
+        // Record for which categories and when HandleItem was called.
         var handled = new ConcurrentDictionary<int, (bool AfterSecondStageStarted, bool IsParent)>();
         _categoryItemHandlerMock
             .Setup(h => h.HandleItem(It.IsAny<IImportCategory<Cat>>(), It.IsAny<CancellationToken>()))
@@ -131,7 +131,7 @@ public class ImportCategoryServiceHandleItemTest
 
         await service.Start(tokenSource.Token);
 
-        // HandleItem вызывается для всех загруженных категорий ровно один раз.
+        // HandleItem is called exactly once for every loaded category.
         _categoryItemHandlerMock.Verify(
             h => h.HandleItem(It.Is<IImportCategory<Cat>>(i => i.Category.ItemId == parent.Id), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -141,15 +141,15 @@ public class ImportCategoryServiceHandleItemTest
 
         Assert.Equal(2, handled.Count);
 
-        // Пока идёт загрузка (до старта следующей стадии) HandleItem вызывается только для категорий с детьми.
+        // While loading is in progress (before the next stage starts) HandleItem is called only for categories with children.
         var handledWhileLoading = handled.Where(kv => !kv.Value.AfterSecondStageStarted).Select(kv => kv.Key).ToArray();
         Assert.Equal(new[] { parent.Id }, handledWhileLoading);
 
-        // Категория с детьми обрабатывается во время загрузки и помечается как родитель.
+        // A category with children is handled during loading and marked as a parent.
         Assert.False(handled[parent.Id].AfterSecondStageStarted);
         Assert.True(handled[parent.Id].IsParent);
 
-        // Лист без детей откладывается и обрабатывается после завершения загрузки, не являясь родителем.
+        // A leaf without children is deferred and handled after loading completes, not being a parent.
         Assert.True(handled[leaf.Id].AfterSecondStageStarted);
         Assert.False(handled[leaf.Id].IsParent);
     }

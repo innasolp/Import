@@ -115,15 +115,6 @@ namespace Import.Catalog.Category.Service {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Children for category {0} {1} {2} were not loaded. See error log..
-        /// </summary>
-        internal static string ChildrenForCategoryNameIdUrlWereNotLoaded {
-            get {
-                return ResourceManager.GetString("ChildrenForCategoryNameIdUrlWereNotLoaded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Children list for category {0} {1} {2} is empty..
         /// </summary>
         internal static string ChildrenListForCategoryNameIdUrlIsEmpty {
